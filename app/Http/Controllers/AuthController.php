@@ -29,7 +29,9 @@ class AuthController extends Controller
         }
 
         $user = auth()->user();
-        $redirectUrl = $user->getRedirectUrl();
+        
+        // Dynamic redirect support
+        $redirectUrl = $request->get('redirect_uri', $user->getRedirectUrl());
 
         // Set JWT token as httpOnly cookie and redirect to Next.js
         return redirect()->away($redirectUrl)->cookie(
@@ -67,10 +69,13 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'firstname' => 'required|string|max:255',
-            'lastname' => 'required|string|max:255',
-            'department' => 'required|in:pgo,ppdo',
-            'role' => 'nullable|in:super_admin,admin,user',
+            'first_name' => 'required|string|max:255',
+            'middle_name' => 'nullable|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'extension' => 'nullable|string|max:255',
+            'office' => 'required|in:pgo,ppdo,psoc',
+            'role' => 'nullable|in:super admin,admin,user',
+            'department' => 'nullable|in:' . implode(',', \App\Enums\Department::values()),
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'employee_id' => 'required|string|unique:users',
@@ -82,23 +87,29 @@ class AuthController extends Controller
         }
 
         $user = User::create([
-            'firstname' => $request->firstname,
-            'lastname' => $request->lastname,
-            'department' => $request->department,
+            'first_name' => $request->first_name,
+            'middle_name' => $request->middle_name,
+            'last_name' => $request->last_name,
+            'extension' => $request->extension,
+            'office' => $request->office,
             'role' => $request->role ?? 'user',
+            'department' => $request->department,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'employee_id' => $request->employee_id,
             'position' => $request->position,
+            'status' => 'active', // Default to active for new registrations
         ]);
 
         $token = JWTAuth::fromUser($user);
+        
+        $redirectUrl = $request->get('redirect_uri', $user->getRedirectUrl());
 
         return response()->json([
             'message' => 'User registered successfully',
             'user' => $user,
             'token' => $token,
-            'redirect_url' => $user->getRedirectUrl(),
+            'redirect_url' => $redirectUrl,
         ], 201)->cookie(
             'auth_token',
             $token,
@@ -130,12 +141,14 @@ class AuthController extends Controller
         }
 
         $user = auth()->user();
+        
+        $redirectUrl = $request->get('redirect_uri', $user->getRedirectUrl());
 
         return response()->json([
             'message' => 'Login successful',
             'user' => $user,
             'token' => $token,
-            'redirect_url' => $user->getRedirectUrl(),
+            'redirect_url' => $redirectUrl,
         ])->cookie(
             'auth_token',
             $token,

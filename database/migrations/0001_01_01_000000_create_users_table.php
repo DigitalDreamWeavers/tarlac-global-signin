@@ -17,7 +17,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('firstname');
             $table->string('lastname');
-            $table->enum('department', ['pgo', 'ppdo']);
+            $table->enum('office', ['pgo', 'ppdo', 'psoc']);
             $table->enum('role', ['super_admin', 'admin', 'user'])->default('user');
             $table->string('employee_id')->unique();
             $table->string('position');

@@ -7,15 +7,23 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
+use App\Enums\UserRole;
+use App\Enums\Department;
+
 class User extends Authenticatable implements JWTSubject
 {
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'firstname',
-        'lastname',
-        'department',
+        'first_name',
+        'middle_name',
+        'last_name',
+        'extension',
+        'office',
         'role',
+        'department',
+        'status',
+        'sms_credits',
         'email',
         'password',
         'employee_id',
@@ -28,6 +36,9 @@ class User extends Authenticatable implements JWTSubject
 
     protected $casts = [
         'password' => 'hashed',
+        'role' => UserRole::class,
+        'department' => Department::class,
+        'sms_credits' => 'decimal:2',
     ];
 
     // JWT Methods
@@ -39,18 +50,33 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims()
     {
         return [
-            'department' => $this->department,
-            'role' => $this->role,
+            'office' => $this->office,
+            'role' => $this->role->value ?? $this->role,
+            'department' => $this->department->value ?? $this->department,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'middle_name' => $this->middle_name,
+            'extension' => $this->extension,
+            'email' => $this->email,
+            'employee_id' => $this->employee_id,
+            'position' => $this->position,
+            'status' => $this->status,
+            'sms_credits' => $this->sms_credits,
         ];
     }
 
-    // Helper method to get redirect URL based on department
-    public function getRedirectUrl(): string
+    // Helper method to get redirect URL based on office
+    public function getRedirectUrl(?string $preferredUrl = null): string
     {
-        return match($this->department) {
-            'pgo' => 'http://localhost:3000',
-            'ppdo' => 'http://localhost:3001',
-            default => 'http://localhost:3000',
+        if ($preferredUrl) {
+            return $preferredUrl;
+        }
+
+        return match($this->office) {
+            'pgo' => env('PGO_FRONTEND_URL', 'http://localhost:3000'),
+            'ppdo' => env('PPDO_FRONTEND_URL', 'http://localhost:3001'),
+            'psoc' => env('PSOC_FRONTEND_URL', 'http://localhost:3002'),
+            default => env('PGO_FRONTEND_URL', 'http://localhost:3000'),
         };
     }
 }

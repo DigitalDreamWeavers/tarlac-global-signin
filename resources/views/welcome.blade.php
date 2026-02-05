@@ -186,6 +186,9 @@
 
                     <form action="{{ url('/login') }}" method="POST" id="loginForm" class="space-y-6">
                         @csrf
+                        @if(request()->has('redirect_uri'))
+                            <input type="hidden" name="redirect_uri" value="{{ request('redirect_uri') }}">
+                        @endif
                         <div>
                             <label for="email" class="block text-sm font-medium text-zinc-900 dark:text-zinc-100 mb-2">Email Address</label>
                             <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
